@@ -299,7 +299,7 @@ function ProductGroups({
                 </span>
                 <span className="font-display text-xl uppercase tracking-wide">{lang === "vi" ? type.nameVi : type.nameEn}</span>
                 <span className="text-sm text-muted">
-                  {p.groupCount.replace("{count}", String(items.length))}
+                  {items.length === 1 ? p.groupCountOne : p.groupCount.replace("{count}", String(items.length))}
                   {hidden > 0 && ` · ${p.groupHidden.replace("{count}", String(hidden))}`}
                 </span>
               </button>

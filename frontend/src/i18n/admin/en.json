@@ -365,6 +365,7 @@
     "openAll": "Open all",
     "closeAll": "Close all",
     "groupCount": "{count} cakes",
+    "groupCountOne": "1 cake",
     "groupHidden": "{count} hidden",
     "categories": {
       "title": "Categories",

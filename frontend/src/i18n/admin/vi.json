@@ -365,6 +365,7 @@
     "openAll": "Mở hết",
     "closeAll": "Thu hết",
     "groupCount": "{count} bánh",
+    "groupCountOne": "1 bánh",
     "groupHidden": "{count} đang ẩn",
     "categories": {
       "title": "Loại bánh",

@@ -74,6 +74,7 @@ export function ProductGallery({ images, alt, labels }: Props) {
                 fill
                 priority={index === 0}
                 sizes="(min-width: 768px) 50vw, 100vw"
+                quality={90} // the big photo customers look at closely: keep it sharp like the homepage banner
                 className="object-cover"
               />
             </div>

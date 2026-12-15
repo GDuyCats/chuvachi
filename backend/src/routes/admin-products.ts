@@ -225,6 +225,7 @@ adminProductsRouter.put("/products/:id", requireAdminRole, async (req, res) => {
   try {
     const previous = await prisma.product.findUnique({ where: { id: id.data }, select: { imageUrl: true, images: true } });
     const before = await productSnapshot(id.data);
+    const wasComingSoon = await isComingSoon(id.data);
     const product = await prisma.$transaction(async (tx) => {
       await tx.product.update({ where: { id: id.data }, data: productData(parsed.data) });
       await syncOptions(tx, id.data, parsed.data.options);
@@ -240,7 +241,8 @@ adminProductsRouter.put("/products/:id", requireAdminRole, async (req, res) => {
         if (!kept.has(url)) void deleteImageByUrl(url);
       }
     }
-    res.json(toAdminProduct(product));
+    const hiddenComingSoon = await retireComingSoonCards(id.data, wasComingSoon);
+    res.json({ ...toAdminProduct(product), hiddenComingSoon });
   } catch (error) {
     if (isDuplicateSlug(error)) {
       res.status(409).json({ error: "SLUG_TAKEN" });
@@ -253,6 +255,31 @@ adminProductsRouter.put("/products/:id", requireAdminRole, async (req, res) => {
     throw error;
   }
 });
+
+// A cake that was "coming soon" and now isn't: hide the homepage "Coming soon" cards with the same
+// name (Vietnamese or English, any letter case), so they don't keep announcing a cake already on sale.
+// Returns how many cards were hidden.
+async function retireComingSoonCards(productId: number, wasComingSoon: boolean): Promise<number> {
+  if (!wasComingSoon) return 0;
+  const product = await prisma.product.findUnique({ where: { id: productId }, select: { availability: true, nameVi: true, nameEn: true } });
+  if (!product || product.availability === Availability.COMING_SOON) return 0;
+  const { count } = await prisma.comingSoonItem.updateMany({
+    where: {
+      isActive: true,
+      OR: [
+        { nameVi: { equals: product.nameVi.trim(), mode: "insensitive" } },
+        { nameEn: { equals: product.nameEn.trim(), mode: "insensitive" } },
+      ],
+    },
+    data: { isActive: false },
+  });
+  return count;
+}
+
+async function isComingSoon(productId: number): Promise<boolean> {
+  const product = await prisma.product.findUnique({ where: { id: productId }, select: { availability: true } });
+  return product?.availability === Availability.COMING_SOON;
+}
 
 // PUT /api/admin/products/:id/visible  { isActive } - the "shown on the website" switch in the list
 adminProductsRouter.put("/products/:id/visible", requireAdminRole, async (req, res) => {
@@ -303,6 +330,7 @@ adminProductsRouter.put("/products/:id/stock", async (req, res) => {
   if (!parsed.success) return badRequest(res, parsed.error);
   try {
     const before = await productSnapshot(id.data);
+    const wasComingSoon = await isComingSoon(id.data);
     const product = await prisma.$transaction(async (tx) => {
       for (const option of parsed.data.options) {
         // updateMany with productId so an option of another cake can't be changed through this one
@@ -330,7 +358,8 @@ adminProductsRouter.put("/products/:id/stock", async (req, res) => {
     console.log(`Stock of ${product.slug} updated by ${req.admin!.email}`);
     const after = await productSnapshot(id.data);
     if (before && after) void notifyProductFans(before, after, parsed.data.notifyFans);
-    res.json(toAdminProduct(product));
+    const hiddenComingSoon = await retireComingSoonCards(id.data, wasComingSoon);
+    res.json({ ...toAdminProduct(product), hiddenComingSoon });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
       res.status(404).json({ error: "NOT_FOUND" });

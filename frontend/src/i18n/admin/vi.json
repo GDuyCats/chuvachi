@@ -354,6 +354,11 @@
     "from": "Từ",
     "flavors": "{count} vị",
     "edit": "Sửa",
+    "quickStatus": {
+      "label": "Tình trạng",
+      "saved": "Đã đổi tình trạng.",
+      "hiddenCards": "Đã ẩn {count} thẻ Sắp ra mắt trùng tên trên trang chủ."
+    },
     "search": "Tìm bánh",
     "searchPlaceholder": "Gõ tên bánh…",
     "noMatch": "Không có bánh nào khớp.",

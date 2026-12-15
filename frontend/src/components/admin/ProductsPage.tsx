@@ -129,18 +129,24 @@ export function ProductsPage() {
                   <ProductSummary product={product} />
                   <span className="self-center text-sm font-semibold underline">{p.edit}</span>
                 </Link>
-                {/* Show / hide on the website without opening the cake */}
-                <label className="flex min-h-11 items-center gap-2.5 border-t border-[#eeeeee] px-4 text-sm font-semibold">
-                  <QuickSwitch
-                    checked={product.isActive}
-                    name={lang === "vi" ? product.nameVi : product.nameEn}
-                    onToggle={async (isActive) => {
-                      const saved = await adminApi.setProductVisible(product.id, isActive);
-                      setProducts((list) => list?.map((item) => (item.id === saved.id ? saved : item)) ?? null);
-                    }}
+                {/* Shown on the website and sale status, changed without opening the cake */}
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[#eeeeee] px-4 py-2">
+                  <label className="flex min-h-11 items-center gap-2.5 text-sm font-semibold">
+                    <QuickSwitch
+                      checked={product.isActive}
+                      name={lang === "vi" ? product.nameVi : product.nameEn}
+                      onToggle={async (isActive) => {
+                        const saved = await adminApi.setProductVisible(product.id, isActive);
+                        setProducts((list) => list?.map((item) => (item.id === saved.id ? saved : item)) ?? null);
+                      }}
+                    />
+                    {p.editor.visible}
+                  </label>
+                  <QuickStatus
+                    product={product}
+                    onSaved={(saved) => setProducts((list) => list?.map((item) => (item.id === saved.id ? saved : item)) ?? null)}
                   />
-                  {p.editor.visible}
-                </label>
+                </div>
               </li>
             ) : (
               <li
@@ -384,6 +390,65 @@ function ProductSummary({ product }: { product: AdminProduct }) {
 }
 
 // Staff view: only "sold out until" and "daily limit" can be changed.
+// The sale status of a cake as a dropdown in the list; a pick is saved straight away.
+// Opening a cake that was "coming soon" also opens its flavors and sizes that were still
+// "coming soon", and hides the homepage "Coming soon" card with the same name.
+function QuickStatus({ product, onSaved }: { product: AdminProduct; onSaved: (product: AdminProduct) => void }) {
+  const router = useRouter();
+  const toast = useToast();
+  const { t } = useAdminI18n();
+  const q = t.products.quickStatus;
+  const [busy, setBusy] = useState(false);
+
+  async function change(next: AdminAvailability) {
+    if (next === product.availability) return;
+    const launching = product.availability === "COMING_SOON" && next === "AVAILABLE";
+    setBusy(true);
+    try {
+      const saved = await adminApi.updateStock(product.id, {
+        soldOutUntil: product.soldOutUntil ?? null,
+        dailyLimit: product.dailyLimit ?? null,
+        availability: next,
+        options: product.options.flatMap((option) =>
+          option.id === undefined
+            ? []
+            : [{ id: option.id, availability: launching && option.availability === "COMING_SOON" ? "AVAILABLE" : option.availability }],
+        ),
+        notifyFans: true,
+      });
+      onSaved(saved);
+      const hidden = saved.hiddenComingSoon ?? 0;
+      toast.success(hidden > 0 ? `${q.saved} ${q.hiddenCards.replace("{count}", String(hidden))}` : q.saved);
+    } catch (error) {
+      if (error instanceof AdminApiError && error.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      toast.error(t.products.editor.unknownError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <label className="flex items-center gap-2 text-sm font-semibold">
+      {q.label}
+      <select
+        value={product.availability}
+        disabled={busy}
+        onChange={(event) => void change(event.target.value as AdminAvailability)}
+        className="h-10 border-[1.5px] border-black bg-white px-2 text-sm font-normal disabled:opacity-60"
+      >
+        {AVAILABILITIES.map((value) => (
+          <option key={value} value={value}>
+            {t.availability[value]}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function StockEditor({ product, onSaved }: { product: AdminProduct; onSaved: (product: AdminProduct) => void }) {
   const router = useRouter();
   const toast = useToast();

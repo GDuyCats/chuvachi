@@ -354,6 +354,11 @@
     "from": "From",
     "flavors": "{count} flavors",
     "edit": "Edit",
+    "quickStatus": {
+      "label": "Status",
+      "saved": "Status changed.",
+      "hiddenCards": "Hid {count} matching Coming soon card(s) on the homepage."
+    },
     "search": "Find a cake",
     "searchPlaceholder": "Type a cake name…",
     "noMatch": "No cake matches.",

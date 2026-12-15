@@ -800,7 +800,8 @@ export const adminApi = {
       notifyFans?: boolean;
     },
   ) =>
-    request<AdminProduct>(`/products/${id}/stock`, { method: "PUT", body: JSON.stringify(input) }),
+    // hiddenComingSoon: homepage "Coming soon" cards hidden because the cake is no longer coming soon
+    request<AdminProduct & { hiddenComingSoon?: number }>(`/products/${id}/stock`, { method: "PUT", body: JSON.stringify(input) }),
   orderHistory: (filters: OrderHistoryFilters) => request<OrderHistory>(`/orders/history?${historyQueryString(filters)}`),
   // Downloads the CSV file of the filtered orders (opens in Excel).
   exportOrders: async (filters: OrderHistoryFilters) => {
